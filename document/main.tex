@@ -1,0 +1,369 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+% Ajusta los diagramas a una columna y limita su altura sin deformarlos.
+\let\originalincludegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{\originalincludegraphics[width=\columnwidth,height=0.78\textheight,keepaspectratio]{#2}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{DISEÑO Y SIMULACIÓN WEB DE UN
+MINIKERNEL\\
+
+}
+
+\author{
+\IEEEauthorblockN{Mariam Betin Escobar - 20232020300\\
+Giovanny Sierra - 20232020138\\
+Juan Nicolas Diaz - 20232020059}
+\IEEEauthorblockA{\textit{Universidad Distrital}}
+}
+
+
+\maketitle
+
+\begin{center}
+\begin{minipage}{\textwidth}
+
+\end{minipage}
+\end{center}
+\begin{abstract}
+Este documento tiene como objetivo plasmar el desarrollo del microkernel propuesto como proyecto final de la materia sistemas operativos
+\end{abstract}
+\section{Requisitos Funcionales}
+
+Los requisitos funcionales describen las capacidades y comportamientos que el sistema debe ejecutar en cada uno de sus cinco módulos fundamentales:
+
+\subsection{Módulo de Administración de Procesos}
+\begin{itemize}
+    \item \textbf{RF-01 (Carga y Planificación):} El sistema debe permitir crear, compilar o interpretar y gestionar aplicaciones y procesos. Asimismo, debe implementar algoritmos de planificación parametrizables: \textit{Round Robin} (con \textit{Quantum} configurable), \textit{Prioridades Apropiativas} y \textit{SJF/SRTF}.
+    \item \textbf{RF-02 (Estructura PCB):} Cada proceso debe representarse dinámicamente mediante un Bloque de Control de Proceso (\textit{Process Control Block}) que visualice su PID, Estado (Nuevo, Listo, Ejecución, Bloqueado, Terminado), Registros simulados de CPU (PC, SP, Acc), Prioridad, Tiempo de CPU consumido y Punteros a Memoria.
+    \item \textbf{RF-03 (Visualización de Colas):} El prototipo debe proveer una visualización gráfica en tiempo real de la Cola de Procesos Listos (\textit{Ready Queue}), la Cola de Ejecución (CPU) y las Colas de Espera de E/S o Eventos.
+    \item \textbf{RF-04 (Sincronización e Interbloqueos):} El sistema debe simular mecanismos de comunicación entre procesos (IPC mediante paso de mensajes, semáforos o \textit{mutex}) e implementar el Algoritmo del Banquero para la detección y prevención de \textit{deadlocks}, visualizando las matrices de asignación de recursos (\textit{Allocation}, \textit{Max} y \textit{Need}).
+    \item \textbf{RF-05 (Cambio de Contexto):} Se debe simular explícitamente el \textit{overhead} medido en \textit{ticks} de reloj invertidos para guardar y restaurar el estado del PCB durante cada conmutación de la CPU.
+\end{itemize}
+
+\subsection{Módulo de Administración de Memoria}
+\begin{itemize}
+    \item \textbf{RF-06 (Esquemas de Asignación):} El sistema debe soportar la configuración de memoria estática (Particiones Fijas) y memoria dinámica (Particiones Variables mediante los algoritmos \textit{First-Fit}, \textit{Best-Fit} y \textit{Worst-Fit}).
+    \item \textbf{RF-07 (Análisis de Fragmentación):} El prototipo debe calcular y representar gráficamente en un mapa de memoria tanto la fragmentación interna como la fragmentación externa generada tras múltiples operaciones de asignación y liberación.
+    \item \textbf{RF-08 (Abstracción Microkernel):} La gestión de memoria debe realizarse mediante llamadas al Servidor de Memoria a través del Microkernel utilizando un esquema de intercambio de mensajes simulados.
+\end{itemize}
+
+\subsection{Módulo de Administración de Archivos}
+\begin{itemize}
+    \item \textbf{RF-09 (Estructura de Almacenamiento):} El sistema debe simular un sistema de archivos organizado en un árbol jerárquico (directorios y archivos) que almacene metadatos esenciales: tamaño, fecha de creación, propietario y permisos \texttt{rwx}.
+    \item \textbf{RF-10 (Formateo y Parametrización):} Debe permitir simular distintos tipos de formato de sistema de archivos (FAT o basado en Inodos simulados) definiendo el tamaño de bloque o clúster.
+    \item \textbf{RF-11 (Operaciones CRUD):} El sistema debe ofrecer una interfaz web para crear, leer, modificar, renombrar y eliminar archivos y directorios, reflejando la actualización visual en tiempo real de la tabla de asignación de archivos.
+\end{itemize}
+
+\subsection{Módulo de Administración de Entrada/Salida (E/S)}
+\begin{itemize}
+    \item \textbf{RF-12 (Parametrización de Discos):} El sistema debe simular un disco magnético o SSD definiendo sectores, pistas, cilindros y velocidad de rotación, e implementar algoritmos de planificación de brazo de disco (\textit{FCFS}, \textit{SSTF}, \textit{SCAN} y \textit{C-SCAN}).
+    \item \textbf{RF-13 (Interrupciones y DMA):} Se deben modelar controladores de dispositivos capaces de generar interrupciones al procesador y simular un canal DMA (\textit{Direct Memory Access}) que transfiera datos entre el controlador de E/S y la Memoria RAM sin intervención directa de la CPU durante la transferencia física.
+    \item \textbf{RF-14 (Interfaces de Red Simuladas):} El prototipo debe incluir un módulo para simular el envío y la recepción de paquetes de red mediante \textit{sockets} simulados entre procesos, incorporando búferes de entrada y salida.
+\end{itemize}
+
+\subsection{Módulo de Administración de Seguridad}
+\begin{itemize}
+    \item \textbf{RF-15 (Autenticación y Perfiles):} El sistema debe gestionar perfiles de usuario (\textit{Root/Admin}, \textit{Usuario Estándar} e \textit{Invitado}) con credenciales de acceso a la simulación.
+    \item \textbf{RF-16 (Matriz de Control de Acceso - ACL):} Se debe verificar estrictamente los permisos de ejecución de procesos, el acceso a regiones de memoria y las operaciones de lectura y escritura de archivos según el usuario emisor.
+    \item \textbf{RF-17 (Auditoría de Seguridad):} El sistema debe mantener un registro de eventos (\textit{Logs}) de seguridad que audite intentos de acceso no autorizado, violaciones de memoria y fallos en el escalamiento de privilegios.
+\end{itemize}
+
+\section{Requisitos No Funcionales}
+
+Los requisitos no funcionales establecen las restricciones de arquitectura, calidad, rendimiento y entorno operativo del prototipo:
+
+\vspace{0.2cm}
+
+\begin{itemize}
+    \item \textbf{RNF-01 (Entorno Web):} La aplicación debe implementarse como un prototipo interactivo en entorno web, operando de forma controlada y concurrente en navegadores modernos
+    \item \textbf{RNF-02 (Concurrencia):} La simulación de ejecución concurrente debe mantenerse sincronizada visualmente con el reloj del sistema, permitiendo controlar la ejecución mediante \textit{ticks}.
+    \item \textbf{RNF-03 (Usabilidad)} Las vistas gráficas (mapas de memoria, colas de procesos, árboles de directorios y matrices de recursos) deben actualizarse dinámicamente en tiempo real de forma clara.
+    \item \textbf{RNF-04 (Modularidad)} La arquitectura del software debe reflejar el paradigma de microkernel, aislando los cinco módulos principales mediante interfaces de comunicación basadas en mensajes.
+    \item \textbf{RNF-05 (Robustez)} El sistema debe gestionar de manera controlada las excepciones simuladas (violaciones de memoria, interbloqueos y denegaciones de permisos) sin comprometer la estabilidad de la simulación.
+    
+\end{itemize}
+
+\section*{Sección de casos de uso y diagramas de actividades}
+
+Para garantizar la coherencia entre las especificaciones del sistema y el diseño del prototipo web bajo arquitectura \emph{Microkernel}, se definió una matriz de trazabilidad que vincula los 17 requerimientos funcionales (RF-01 a RF-17) con los 15 casos de uso principales del sistema. Como se observa en la \textbf{Figura 1}, cada requerimiento cuenta con al menos un caso de uso asociado que cubre su flujo operativo, asegurando una cobertura integral de los cinco módulos del sistema operativo simulado (Seguridad, Procesos, Memoria, Archivos y Entrada/Salida).
+
+\begin{center}
+\includegraphics[width=4.48125in,height=2.22639in]{images/image1.png}
+\end{center}
+
+A partir de la matriz de trazabilidad, la \textbf{Figura 2} detallamos la especificación resumida de los 15 casos de uso principales, identificando su identificador único, el nombre de la funcionalidad, el perfil de actor autorizado para ejecutarla, una descripción de su propósito dentro de la simulación y los requerimientos funcionales que satisface
+
+\begin{center}
+\includegraphics[width=6.13194in,height=1.20764in]{images/image2.png}
+\end{center}
+
+El acceso y la operación dentro del simulador web se estructuran mediante control de perfiles basado en roles. En la \textbf{Figura 3} se ilustra la relación de generalización entre los actores del sistema, donde los perfiles \textbf{Administrador}, \textbf{Estándar} e \textbf{Invitado} heredan de un actor base \textbf{Usuario} para la autenticación inicial, diferenciando posteriormente sus privilegios de configuración, ejecución y consulta según la Matriz de Control de Acceso (ACL).
+
+\begin{center}
+\includegraphics[width=3.53774in,height=3.20081in]{images/image3.png}
+\end{center}
+
+A continuación presentamos el diagrama general de casos de uso del sistema \emph{Web Minikernel Simulator}, organizado en paquetes que corresponden a cada servidor abstraído del espacio de usuario (Seguridad, Procesos, Memoria, Archivos y E/S). En el diagrama se modelan tanto las interacciones directas de cada perfil de usuario como las dependencias internas mediante relaciones «include» (para la verificación obligatoria de permisos ACL y la reserva de memoria al crear procesos) y «extend» (para la auditoría de eventos de seguridad, la detección de interbloqueos y la ejecución del cambio de contexto).
+
+\begin{center}
+\includegraphics[width=6.03774in,height=7.01607in]{images/image4.png}
+\end{center}
+
+Con el propósito de evidenciar el desacoplamiento exigido por la arquitectura \emph{Microkernel}, todos los diagramas de actividad se estructuraron mediante carriles (\emph{swimlanes}) que separan la \textbf{Interfaz Web}, el \textbf{Microkernel (IPC)} como bus de mensajes y cada \textbf{Servidor} especializado. En primer lugar, se modelan tres flujos transversales de soporte reutilizados por los demás módulos:
+
+\begin{itemize}
+\item \textbf{Verificar Permisos (ACL) :} Evalúa la vigencia de la sesión, el rol del emisor y las reglas de la matriz de acceso antes de autorizar cualquier operación sobre procesos, memoria o archivos, disparando el registro de auditoría en caso de denegación.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=2.73403in]{images/image5.png}
+\end{center}
+
+\begin{itemize}
+\item \textbf{Registrar Evento de Seguridad:} Recibe notificaciones desde cualquier servidor ante intentos de acceso no autorizado, violaciones de memoria o escalamientos de privilegios fallidos, asigna su nivel de gravedad y persiste el log de auditoría.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=6.92292in]{images/image6.png}
+\end{center}
+
+\begin{itemize}
+\item \textbf{Realizar Cambio de Contexto:} Simula la conmutación de CPU disparada por el despachador ante fin de \emph{quantum}, bloqueo, terminación o apropiación, guardando y restaurando los registros del PCB y contabilizando el \emph{overhead} en ticks de reloj.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.79306in]{images/image7.png}
+\end{center}
+
+\subsection*{CU-01}
+
+En el módulo de Seguridad, la \textbf{Figura 8 (CU-01)} describe el flujo de inicio y cierre de sesión, incluyendo la validación de credenciales, el bloqueo temporal tras intentos fallidos y la carga de permisos según el perfil.
+
+\begin{center}
+\includegraphics[width=6.1375in,height=5.24653in]{images/image8.png}
+\end{center}
+
+\subsection*{CU-02}
+
+Por su parte, la administración de seguridad (CU-02) se desglosa en tres flujos especializados exclusivos del Administrador: la gestión de cuentas de usuario (\textbf{Figura 9, CU-02A}), la definición de reglas en la Matriz de Control de Acceso (\textbf{Figura 10, CU-02B}) y la consulta en modo solo lectura de los registros de auditoría (\textbf{Figura 11, CU-02C})
+
+\begin{center}
+\includegraphics[width=6.1375in,height=2.475in]{images/image9.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=4.36389in]{images/image10.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=4.17639in]{images/image11.png}
+\end{center}
+
+\subsection*{CU-03}
+
+Los flujos correspondientes al Servidor de Procesos modelan el ciclo de vida completo de ejecución concurrente:
+
+\begin{itemize}
+\item \textbf{Configurar Planificadores (Figura 12, CU-03):} Permite al Administrador parametrizar los algoritmos \emph{Round Robin} (con \emph{quantum} configurable), \emph{Prioridades Apropiativas} y \emph{SJF/SRTF}, así como los costos de cambio de contexto, reordenando la cola de listos.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=5.26667in]{images/image12.png}
+\end{center}
+
+\subsection*{CU-04}
+
+\begin{itemize}
+\item \textbf{Gestionar Procesos (Figura 13, CU-04):} Detalla la creación de un proceso (validando permisos ACL y solicitando memoria vía IPC al Servidor de Memoria para inicializar su PCB), así como su terminación o cambio de prioridad.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.14306in]{images/image13.png}
+\end{center}
+
+\subsection*{CU-05}
+
+\begin{itemize}
+\item \textbf{Controlar Ticks (Figura 14, CU-05):} Representa el motor de simulación paso a paso o continuo sincronizado con el reloj del sistema, actualizando contadores de CPU, transiciones de estado y disparando cambios de contexto cuando corresponde.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=2.48611in]{images/image14.png}
+\end{center}
+
+\subsection*{CU-06}
+
+\begin{itemize}
+\item \textbf{Sincronizar Procesos IPC (Figura 15, CU-06):} Modela la comunicación y exclusión mutua entre procesos mediante paso de mensajes con buzones, semáforos y \emph{mutex}, gestionando los bloqueos y despertares en las colas de espera.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=1.84167in]{images/image15.png}
+\end{center}
+
+\subsection*{CU-07}
+
+\begin{itemize}
+\item \textbf{Manejo de Interbloqueos (Figura 16, CU-07):} Implementa el Algoritmo del Banquero sobre las matrices \emph{Allocation}, \emph{Max}, \emph{Need} y el vector \emph{Available} para evaluar si una solicitud de recursos conduce a un estado seguro o inseguro antes de concederla.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=6.97639in]{images/image16.png}
+\end{center}
+
+\subsection*{CU-08}
+
+La gestión de memoria se realiza mediante intercambio de mensajes entre el Microkernel y el Servidor de Memoria. La \textbf{Figura 17 (CU-08)} muestra la configuración del esquema de asignación (particiones fijas o variables con \emph{First-Fit}, \emph{Best-Fit} y \emph{Worst-Fit}).
+
+\begin{center}
+\includegraphics[width=6.1375in,height=4.64375in]{images/image17.png}
+\end{center}
+
+\subsection*{CU-09}
+
+A continuación, el manejo operativo de memoria (CU-09) se divide en cuatro flujos: asignación de bloques y detección de fragmentación interna o externa (\textbf{Figura 18, CU-09A}), liberación y compactación de huecos libres adyacentes (\textbf{Figura 19, CU-09B}), validación de acceso a regiones con detección de violaciones de memoria (\textbf{Figura 20, CU-09C}) y cálculo gráfico de la fragmentación (\textbf{Figura 21, CU-09D}).
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.88889in]{images/image18.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=4.03958in]{images/image19.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=2.45625in]{images/image20.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=2.78889in]{images/image21.png}
+\end{center}
+
+\subsection*{CU-10}
+
+Para el Servidor de Archivos, la \textbf{Figura 22 (CU-10)} describe el formateo del volumen simulado bajo estructura \emph{FAT} o \emph{Inodos} según el tamaño de bloque definido.
+
+\begin{center}
+\includegraphics[width=6.1375in,height=8.52153in]{images/image22.png}
+\end{center}
+
+\subsection*{CU-11}
+
+Las operaciones CRUD sobre el árbol jerárquico (CU-11) se detallan individualmente verificando permisos rwx y actualizando la tabla de asignación: creación de archivos o directorios (\textbf{Figura 23, CU-11A}), lectura de contenido y metadatos (\textbf{Figura 24, CU-11B}), modificación y reasignación de bloques (\textbf{Figura 25, CU-11C}), renombrado (\textbf{Figura 26, CU-11D}) y eliminación recursiva con liberación de espacio (\textbf{Figura 27, CU-11E}).
+
+\begin{center}
+\includegraphics[width=6.1375in,height=7.76875in]{images/image23.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.76389in]{images/image24.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.81806in]{images/image25.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.63194in]{images/image26.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=5.47847in]{images/image27.png}
+\end{center}
+
+\subsection*{CU-12}
+
+El módulo de Entrada/Salida abstrae los dispositivos físicos y de red mediante el Servidor de E/S:
+
+\begin{itemize}
+\item \textbf{Configuración y Planificación de Discos (Figuras 28 y 29, CU-12A y CU-12B):} Modelan primero la parametrización geométrica del disco magnético o SSD (sectores, pistas, cilindros y RPM) y posteriormente la simulación de los algoritmos de brazo.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=4.08611in]{images/image28.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=2.23056in]{images/image29.png}
+\end{center}
+
+\subsection*{CU-13}
+
+\begin{itemize}
+\item \textbf{Manejo de Interrupciones y DMA (Figura 30, CU-13):} Ilustra el bloqueo del proceso solicitante mientras el canal DMA transfiere bloques entre el controlador y la RAM sin ocupar la CPU, finalizando con la generación de una interrupción atendida por el Microkernel.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=5.29375in]{images/image30.png}
+\end{center}
+
+\subsection*{CU-14}
+
+\begin{itemize}
+\item \textbf{Configuración y Operación de Sockets (Figuras 31, 32 y 33, CU-14A, CU-14B y CU-14C):} Detallan la apertura y cierre de puertos virtuales, el envío de paquetes a través de búferes de salida/entrada con retardo simulado y la lectura bloqueante o no bloqueante desde el receptor.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.64792in]{images/image31.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=4.08125in]{images/image32.png}
+\end{center}
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.52083in]{images/image33.png}
+\end{center}
+
+\subsection*{CU-15}
+
+Finalmente, la \textbf{Figura 34 (CU-15)} representa el monitoreo general en modo solo lectura disponible desde el perfil \textbf{Invitado} (y heredado por los demás roles). En este flujo, la interfaz solicita periódicamente instantáneas de estado a través del Microkernel hacia los servidores de Procesos, Memoria, Archivos y E/S para renderizar en tiempo real las colas, mapas, árboles y búferes sin alterar la ejecución de la simulación.
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.37708in]{images/image34.png}
+\end{center}
+
+\section{Arquitectura de microkernel}
+
+Dado los requerimientos no funcionales, se plantea una arquitectura enfocada en su extension a lo largo del tiempo, dividida en core system, aquellos
+componentes minimos escenciales para ejecutar el kernel y plugins, modulos aderibles al core system que extienden sus capacidades.
+A partir de este acercamiento se plantea los modulos de administración de procesos, memoria, etc; como plugins. Y de parte de core system se plantea
+la cantidad minima de clases que cumpla con:
+
+\begin{itemize}
+    \item Centralizar los modulos en un unico objetivo
+    \item Permitir la conexion entre los distintos modulos
+    \item Agregar e eliminar dinámicamente los modulos necesarios
+    \item Gestionar el orden de ejecución
+    \item Limitar la instancia de un solo modulo con el fin de evitar problemas de sincronización
+\end{itemize}
+
+Para esta aproximacion se plantea el siguiente diagrama de clases, por el cual se plantea la creacion de los demas componentes como extensiones de
+la clase modulo.
+
+\begin{center}
+\includegraphics[width=6.1375in,height=3.52083in]{diagrama de clases.png}
+\end{center}
+\end{document}

@@ -1,0 +1,82 @@
+# ==========================================
+# LaTeX - Archivos auxiliares y compilados
+# ==========================================
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+*.dvi
+*.ps
+*.log
+
+# Descomenta la siguiente línea si NO quieres subir los PDFs compilados al repo:
+# *.pdf
+
+# Carpetas típicas de compilación (ej. latexmk / build)
+build/
+_minted*
+svg-inkscape/
+
+# ==========================================
+# Java - Compilados, builds y dependencias
+# ==========================================
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.log
+hs_err_pid*
+replay_pid*
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# ==========================================
+# IDEs y editores comunes
+# ==========================================
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Eclipse / VS Code
+.project
+.classpath
+.settings/
+.vscode/
+
+# ==========================================
+# Sistema operativo
+# ==========================================
+.DS_Store
+Thumbs.db
