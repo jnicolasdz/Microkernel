@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MicroKernel Console</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">M</span><div><strong>MICRO</strong><small>KERNEL OS</small></div></div>
+    <nav>
+      <button class="nav-item active" data-view="overview"><span>▦</span> Resumen</button>
+      <button class="nav-item" data-view="processes"><span>◫</span> Procesos</button>
+      <button class="nav-item" data-view="memory"><span>▤</span> Memoria</button>
+      <button class="nav-item" data-view="files"><span>□</span> Archivos</button>
+      <button class="nav-item" data-view="io"><span>⌁</span> Entradas / Salida</button>
+      <button class="nav-item" data-view="security"><span>◇</span> Seguridad</button>
+    </nav>
+    <div class="node-status"><i></i><div><strong>Kernel activo</strong><small id="tickStatus">Tick 0</small></div></div>
+  </aside>
+
+  <main>
+    <header>
+      <div><p class="eyebrow">NÚCLEO DE SISTEMA</p><h1 id="pageTitle">Resumen del sistema</h1></div>
+      <div class="header-actions"><span class="live"><i></i> ACTUALIZACIÓN AUTOMÁTICA</span><button class="icon-btn" id="refreshBtn" title="Actualizar ahora toda la información del kernel">↻</button></div>
+    </header>
+
+    <section id="overview" class="view active">
+      <div class="metrics">
+        <article><div class="metric-icon cyan">◫</div><div><small>Procesos</small><strong id="processCount">0</strong><span id="runningCount">0 ejecutándose</span></div></article>
+        <article><div class="metric-icon violet">▤</div><div><small>Memoria usada</small><strong id="memoryUsed">0 KB</strong><span id="memoryFree">0 libre</span></div></article>
+        <article><div class="metric-icon amber">□</div><div><small>Bloques libres</small><strong id="blockCount">0</strong><span id="inodeCount">0 inodos libres</span></div></article>
+        <article><div class="metric-icon green">⌁</div><div><small>Dispositivos I/O</small><strong id="ioCount">0</strong><span>módulo operativo</span></div></article>
+      </div>
+      <div class="grid-2">
+        <article class="panel"><div class="panel-head"><div><small>PROCESADOR</small><h2>Cola de ejecución</h2></div><button class="primary" id="tickBtn">Ejecutar tick</button></div><div id="overviewQueue" class="process-list"></div></article>
+        <article class="panel"><div class="panel-head"><div><small>MEMORIA RAM</small><h2>Mapa de asignación</h2></div></div><div id="memoryMap" class="memory-map"></div><div id="memoryLegend" class="legend"></div></article>
+      </div>
+      <article class="panel activity-panel"><div class="panel-head"><div><small>SISTEMA</small><h2>Actividad reciente</h2></div></div><div id="activityList" class="activity-list"></div></article>
+    </section>
+
+    <section id="processes" class="view">
+      <article class="panel">
+        <div class="panel-head"><div><small>PLANIFICADOR</small><h2>Gestión de procesos</h2></div><button class="primary" id="tickBtn2" title="Avanza el planificador una unidad de tiempo"><span>▶</span> Ejecutar un tick</button></div>
+        <div class="section-intro"><strong>Crear proceso</strong><span>Complete los datos del proceso. La memoria debe estar disponible para que pueda pasar a estado listo.</span></div>
+        <form id="processForm" class="form-grid">
+          <label class="field"><span>Nombre del proceso</span><input name="name" placeholder="Ej. editor" required><small>Identificador descriptivo visible en la tabla.</small></label>
+          <label class="field"><span>Prioridad</span><input name="priority" type="number" value="1" min="0" placeholder="Ej. 1"><small>Mayor relevancia con el planificador por prioridad.</small></label>
+          <label class="field"><span>Ráfaga de CPU</span><input name="burst" type="number" value="5" min="1" placeholder="Ej. 5"><small>Cantidad de ticks necesarios para terminar.</small></label>
+          <label class="field"><span>Memoria requerida</span><div class="input-unit"><input name="memory" type="number" value="64" min="0"><span>KB</span></div><small>Espacio solicitado al gestor de memoria.</small></label>
+          <button class="primary form-action" type="submit"><span>＋</span> Crear y agregar proceso</button>
+        </form>
+        <div class="section-divider"></div>
+        <div class="section-intro"><strong>Configurar planificador</strong><span>Seleccione una estrategia y, si usa Round Robin, indique el intervalo de ejecución.</span></div>
+        <div class="toolbar">
+          <label class="field compact"><span>Algoritmo de planificación</span><select id="strategy"><option value="round-robin">Round Robin (turnos)</option><option value="priority">Prioridad (mayor primero)</option><option value="sjf">SJF (ráfaga más corta)</option></select></label>
+          <label class="field compact"><span>Quantum</span><div class="input-unit"><input id="quantum" type="number" value="3" min="1"><span>ticks</span></div></label>
+          <button class="secondary" id="strategyBtn" title="Guardar la estrategia seleccionada"><span>⚙</span> Aplicar configuración</button>
+        </div>
+        <div id="processTable" class="table"></div>
+      </article>
+    </section>
+
+    <section id="memory" class="view">
+      <article class="panel"><div class="panel-head"><div><small>GESTOR RAM</small><h2>Memoria del sistema</h2></div></div><div class="memory-details"><div><small>ESQUEMA</small><strong id="memoryScheme">—</strong></div><div><small>ESTRATEGIA</small><strong id="memoryStrategy">—</strong></div><div><small>MEMORIA LIBRE</small><strong id="memoryFreeDetail">—</strong></div><div><small>FRAGMENTACIÓN EXTERNA</small><strong id="memoryFrag">—</strong></div></div><div id="memoryMapFull" class="memory-map large"></div><div class="action-row"><button class="secondary" id="compactBtn" title="Une regiones libres adyacentes"><span>▦</span> Compactar bloques libres</button><small>La compactación mueve los bloques usados y reduce la fragmentación externa.</small></div></article>
+    </section>
+
+    <section id="files" class="view">
+      <article class="panel">
+        <div class="panel-head"><div><small>SISTEMA DE ARCHIVOS</small><h2>Explorador y creación</h2></div></div>
+        <div class="section-intro"><strong>Crear un recurso</strong><span>Escriba una ruta absoluta a partir de la raíz. La primera parte no necesita existir previamente en este simulador.</span></div>
+        <div class="form-grid files-grid">
+          <label class="field"><span>Ruta del recurso</span><input id="filePath" value="/documentos" placeholder="Ej. /documentos"><small>Ejemplo: /documentos/informe.txt</small></label>
+          <label class="field"><span>Tamaño del archivo</span><div class="input-unit"><input id="fileSize" type="number" value="1024" min="0"><span>bytes</span></div><small>Solo se usa al crear un archivo.</small></label>
+          <button class="primary form-action" id="createFileBtn"><span>＋</span> Crear archivo nuevo</button>
+          <button class="secondary form-action" id="createFolderBtn"><span>＋</span> Crear carpeta nueva</button>
+        </div>
+        <div id="fileListing" class="file-list"></div>
+      </article>
+    </section>
+
+    <section id="io" class="view">
+      <article class="panel">
+        <div class="panel-head"><div><small>PLANIFICACIÓN DE DISCO</small><h2>Entradas y salida</h2></div></div>
+        <div class="section-intro"><strong>Simular una secuencia de acceso</strong><span>Configure el cilindro inicial y el conjunto de solicitudes; el sistema mostrará el orden calculado.</span></div>
+        <div class="form-grid io-grid">
+          <label class="field"><span>Nombre del disco</span><input id="diskName" value="DISCO-0" placeholder="Ej. DISCO-0"><small>Se crea si todavía no existe.</small></label>
+          <label class="field"><span>Cabezal inicial</span><div class="input-unit"><input id="head" type="number" value="50" min="0"><span>cilindro</span></div><small>Posición inicial de la aguja.</small></label>
+          <label class="field wide"><span>Solicitudes pendientes</span><input id="requests" value="98,183,37,122,14,124,65,67" placeholder="Ej. 10,20,5"><small>Números enteros separados por comas y sin espacios.</small></label>
+          <label class="field"><span>Algoritmo</span><select id="algorithm"><option>FCFS</option><option>SSTF</option><option>SCAN</option><option>C_SCAN</option></select><small>Define cómo se elige el siguiente cilindro.</small></label>
+          <button class="primary form-action" id="scheduleBtn"><span>▶</span> Calcular planificación</button>
+        </div>
+        <div id="diskResult" class="disk-result"></div>
+      </article>
+    </section>
+
+    <section id="security" class="view">
+      <article class="panel">
+        <div class="panel-head"><div><small>CONTROL DE ACCESO</small><h2>Seguridad y auditoría</h2></div></div>
+        <div class="section-intro"><strong>Identificarse en el kernel</strong><span>La sesión activa determina el rol autorizado para realizar acciones protegidas.</span></div>
+        <div id="loginBox" class="login-box">
+          <label class="field"><span>Usuario</span><input id="username" value="root" autocomplete="username"><small>Cuenta registrada en el módulo de seguridad.</small></label>
+          <label class="field"><span>Contraseña</span><input id="password" type="password" value="12345678" autocomplete="current-password"><small>Credencial predeterminada del entorno.</small></label>
+          <button class="primary form-action" id="loginBtn"><span>→</span> Iniciar sesión segura</button>
+        </div>
+        <div id="auditList" class="activity-list"></div>
+      </article>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
