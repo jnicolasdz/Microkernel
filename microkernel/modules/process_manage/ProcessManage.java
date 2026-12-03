@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import microkernel.core.MicroKernel;
 import microkernel.core.Module;
+import microkernel.modules.memory_manage.MemoryManage;
 
 /**
  * Módulo de gestión y planificación de procesos del microkernel.
@@ -67,6 +68,12 @@ public class ProcessManage extends Module<ProcessManage> {
         String processName = (name == null || name.isBlank()) ? "P" + pid : name;
         Process process = new Process(pid, processName, "new", priority, burst,
             memoryNeed, tickCount);
+        MemoryManage memory = kernel.invoke_module(MemoryManage.class);
+        if (memory != null && !memory.allocate(process)) {
+            nextPid--;
+            throw new IllegalStateException("ENOMEM: Memoria insuficiente para el proceso " + processName + ".");
+        }
+
         processes.put(pid, process);
         readyQueue.add(pid);
         process.setState("ready");
@@ -138,6 +145,10 @@ public class ProcessManage extends Module<ProcessManage> {
 
         if (running.getRemainingBurst() <= 0) {
             running.setState("terminated");
+            MemoryManage memory = kernel.invoke_module(MemoryManage.class);
+            if (memory != null) {
+                memory.free(running);
+            }
             runningPid = null;
             quantumUsed = 0;
             return new ScheduleResult(running, "terminated");
