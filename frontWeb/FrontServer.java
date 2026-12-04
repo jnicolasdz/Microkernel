@@ -96,6 +96,17 @@ public final class FrontServer {
                 processes.setStrategy(text(body, "strategy", "round-robin"), number(body, "quantum", 3));
                 send(exchange, 200, "{\"ok\":true}");
             }
+            case "/api/memory/configure" -> {
+                String scheme = text(body, "scheme", MemoryManage.DYNAMIC);
+                String strategy = text(body, "strategy", MemoryManage.FIRST_FIT);
+                memory.configure(scheme, strategy);
+                if (MemoryManage.FIXED.equals(scheme)) {
+                    List<Integer> partitionValues = integerList(body.get("partitions"));
+                    int[] partitions = partitionValues.stream().mapToInt(Integer::intValue).toArray();
+                    memory.configureFixedPartitions(partitions);
+                }
+                send(exchange, 200, "{\"ok\":true}");
+            }
             case "/api/memory/compact" -> { memory.compact(); send(exchange, 200, "{\"ok\":true}"); }
             case "/api/files/create" -> {
                 String filePath = text(body, "path", "/nuevo");
@@ -159,12 +170,7 @@ public final class FrontServer {
         json.append("]},\"files\":{").append("\"freeBlocks\":").append(files.getFreeBlockCount())
             .append(",\"freeInodes\":").append(files.getFreeInodeCount()).append(",\"items\":[");
         first = true;
-        for (Inode item : files.getRoot().getContainers()) {
-            if (!first) json.append(','); first = false;
-            json.append('{').append("\"path\":").append(quote("/" + item.getName()))
-                .append(",\"type\":").append(quote(item instanceof Folder ? "folder" : "file"))
-                .append(",\"size\":").append(item instanceof File ? ((File) item).getSize() : 0).append('}');
-        }
+        appendFileItems(json, files.getRoot(), "/", new boolean[]{true}, 0, null);
         json.append("]},\"io\":{").append("\"disks\":").append(io.getDisks().size())
             .append(",\"devices\":0")
             .append("},\"audit\":[");
@@ -178,6 +184,29 @@ public final class FrontServer {
         }
         json.append("]}");
         return json.toString();
+    }
+
+    private static void appendFileItems(StringBuilder json, Folder folder, String path, boolean[] first,
+                                        int depth, String parentPath) {
+        for (Inode child : folder.getContainers()) {
+            if (!first[0]) json.append(',');
+            first[0] = false;
+            if (child instanceof File file) {
+                json.append('{').append("\"path\":").append(quote(path + file.getName()))
+                    .append(",\"type\":").append(quote("file"))
+                    .append(",\"size\":").append(file.getSize())
+                    .append(",\"depth\":").append(depth)
+                    .append(",\"parent\":").append(parentPath == null ? "null" : quote(parentPath)).append('}');
+            } else if (child instanceof Folder childFolder) {
+                String folderPath = path + childFolder.getName();
+                json.append('{').append("\"path\":").append(quote(folderPath + "/"))
+                    .append(",\"type\":").append(quote("folder"))
+                    .append(",\"size\":").append(0)
+                    .append(",\"depth\":").append(depth)
+                    .append(",\"parent\":").append(parentPath == null ? "null" : quote(parentPath)).append('}');
+                appendFileItems(json, childFolder, folderPath + "/", first, depth + 1, folderPath);
+            }
+        }
     }
 
     private static void serveStatic(HttpExchange exchange, String requestPath) throws IOException {
